@@ -100,6 +100,16 @@
       // Ignore storage failures (for example private browsing restrictions).
     }
   </script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18578895427"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'AW-18578895427');
+  </script>
 </head>
 
 <body>
@@ -710,6 +720,42 @@
   </section>
 
   <!-- ══════════════════════════════════════
+       REVIEWS
+  ══════════════════════════════════════ -->
+  <section id="reviews" class="is-loading" aria-labelledby="reviews-title" aria-busy="true">
+    <div class="container">
+      <div class="reviews-header">
+        <div class="reviews-intro">
+          <span class="section-tag">Vélemények</span>
+          <h2 id="reviews-title" class="section-title">Ezt mondják rólam az ügyfeleim</h2>
+        </div>
+
+        <div class="reviews-summaries">
+          <a class="reviews-summary" data-source="google" href="https://share.google/5f9FnHowiWIKMyy24" target="_blank" rel="noopener noreferrer" hidden>
+            <span class="reviews-score">–</span>
+            <span class="reviews-summary-text">
+              <span class="reviews-platform"><svg class="src-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z"/></svg> Google</span>
+              <span class="review-stars" aria-hidden="true">★★★★★</span>
+              <span class="reviews-count"></span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="reviews-marquee">
+      <ul class="reviews-track" aria-label="Ügyfélvélemények">
+        <li class="review-card review-card--skeleton" aria-hidden="true"><span></span><span></span><span></span></li>
+        <li class="review-card review-card--skeleton" aria-hidden="true"><span></span><span></span><span></span></li>
+        <li class="review-card review-card--skeleton" aria-hidden="true"><span></span><span></span><span></span></li>
+        <li class="review-card review-card--skeleton" aria-hidden="true"><span></span><span></span><span></span></li>
+      </ul>
+    </div>
+
+    <template id="review-logo-google"><svg class="src-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z"/></svg></template>
+  </section>
+
+  <!-- ══════════════════════════════════════
        CONTACT
   ══════════════════════════════════════ -->
   <section id="contact" aria-labelledby="contact-title">
@@ -910,6 +956,7 @@
             <li><a href="#accountant-switch-process">Könyvelőváltás</a></li>
             <li><a href="#pricing">Árak</a></li>
             <li><a href="#why-us">Miért engem?</a></li>
+            <li><a href="#reviews">Vélemények</a></li>
           </ul>
         </div>
 
@@ -1453,6 +1500,142 @@
       toggleContactFormSuccess(false);
       form.elements['name'].focus();
     });
+
+    /* ── Reviews – Google, loaded live from the API ── */
+    const REVIEWS_API_ENDPOINT = 'https://api.napsugarkonyveles.hu/reviews';
+    const REVIEW_SOURCES = {
+      google: { label: 'Google-értékelés', countLabel: 'értékelés' }
+    };
+    const reviewsSection = document.getElementById('reviews');
+    const reviewsTrack = reviewsSection ? reviewsSection.querySelector('.reviews-track') : null;
+
+    function formatRating(value) {
+      return Number(value).toLocaleString('hu-HU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    }
+
+    function sourceLogo(source) {
+      const template = document.getElementById(`review-logo-${source}`);
+      return template ? template.content.cloneNode(true) : document.createDocumentFragment();
+    }
+
+    function createReviewCard(review) {
+      if (review.source !== 'google') {
+        return null;
+      }
+      const source = 'google';
+      const card = document.createElement('li');
+      card.className = 'review-card';
+
+      const top = document.createElement('div');
+      top.className = 'review-card-top';
+
+      const rating = Number(review.rating);
+      const badge = document.createElement('span');
+      if (rating >= 1) {
+        const rounded = Math.max(1, Math.min(5, Math.round(rating)));
+        badge.className = 'review-stars';
+        badge.setAttribute('aria-label', `5 csillagból ${rounded}`);
+        badge.textContent = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
+      } else {
+        badge.className = 'review-recommend';
+        badge.textContent = 'Ajánlja';
+      }
+
+      const logo = document.createElement('span');
+      logo.className = 'review-source';
+      logo.appendChild(sourceLogo(source));
+
+      top.append(badge, logo);
+
+      const quote = document.createElement('blockquote');
+      quote.textContent = review.text;
+
+      const author = document.createElement('div');
+      author.className = 'review-author';
+
+      const avatar = document.createElement('span');
+      avatar.className = 'review-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = String(review.author || '?').charAt(0).toUpperCase();
+
+      const meta = document.createElement('span');
+      const name = document.createElement('strong');
+      name.textContent = review.author || 'Ügyfél';
+      const label = document.createElement('small');
+      label.textContent = REVIEW_SOURCES[source].label;
+      meta.append(name, label);
+
+      author.append(avatar, meta);
+      card.append(top, quote, author);
+      return card;
+    }
+
+    function renderReviews(reviews) {
+      reviewsTrack.classList.remove('is-looping');
+      reviewsTrack.replaceChildren(...reviews.map(createReviewCard).filter(Boolean));
+
+      // Loop only when there are enough cards to fill the row.
+      if (reviews.length >= 3) {
+        Array.from(reviewsTrack.children).forEach(card => {
+          const clone = card.cloneNode(true);
+          clone.setAttribute('aria-hidden', 'true');
+          reviewsTrack.appendChild(clone);
+        });
+        reviewsTrack.classList.add('is-looping');
+      } else {
+        reviewsTrack.classList.add('is-static');
+      }
+    }
+
+    function renderSummaries(sources) {
+      Object.keys(REVIEW_SOURCES).forEach(key => {
+        const summary = reviewsSection.querySelector(`.reviews-summary[data-source="${key}"]`);
+        const data = sources[key];
+
+        if (!summary || !data || !data.rating) {
+          return;
+        }
+
+        summary.querySelector('.reviews-score').textContent = formatRating(data.rating);
+        summary.querySelector('.reviews-count').textContent = data.count
+          ? `${data.count} ${REVIEW_SOURCES[key].countLabel}`
+          : '';
+        summary.setAttribute('aria-label', `Google: ${formatRating(data.rating)} az 5-ből`);
+        if (data.url) {
+          summary.href = data.url;
+        }
+        summary.hidden = false;
+      });
+    }
+
+    async function loadReviews() {
+      try {
+        const response = await fetch(REVIEWS_API_ENDPOINT, { headers: { Accept: 'application/json' } });
+        const data = response.ok ? await response.json() : null;
+
+        if (!data || data.success !== true) {
+          throw new Error('Reviews unavailable');
+        }
+
+        renderSummaries(data.sources || {});
+
+        const reviews = Array.isArray(data.reviews) ? data.reviews.filter(r => r && r.text) : [];
+        if (!reviews.length) {
+          throw new Error('No reviews');
+        }
+
+        renderReviews(reviews);
+        reviewsSection.classList.remove('is-loading');
+        reviewsSection.removeAttribute('aria-busy');
+      } catch (error) {
+        // Nothing to show – hide the whole block instead of leaving placeholders behind.
+        reviewsSection.hidden = true;
+      }
+    }
+
+    if (reviewsSection && reviewsTrack) {
+      loadReviews();
+    }
 
     /* ── Intersection Observer – staggered reveal animation ── */
     const revealTargets = document.querySelectorAll(

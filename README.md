@@ -176,3 +176,30 @@ Fontos: a feladó domainjét Resendben hitelesíteni kell (DNS rekordokkal).
 3. Töltsd ki a rejtett mezőt (`company`) fejlesztői eszközből, ilyenkor ne menjen valódi email
 4. Hibás email címmel ellenőrizd a validációt
 5. Próbáld ki mobilon és asztali böngészőben is
+
+## Vélemények – Google (dinamikus)
+
+A „Vélemények” blokkban nincs beégetett tartalom: az oldal betöltéskor a `https://api.napsugarkonyveles.hu/reviews` végpontról kéri le a Google-értékeléseket. A Cloudflare Worker lekérdezi őket (legújabb elöl), és 6 órára gyorsítótárazza a választ.
+
+- A neveket a Worker rövidíti: csak keresztnév + a vezetéknév kezdőbetűje jut el a böngészőig (pl. „Horváth Beatrix” → „Beatrix H.”).
+- Csak a szöveges, 4–5 csillagos vélemények jelennek meg (`REVIEWS_MIN_RATING` a `worker.js`-ben).
+- Ha a Google nem érhető el, a blokk elrejtődik.
+- A kulcsok **nem** kerülnek a GitHub Pages-re: Cloudflare secretként a Workerben vannak.
+
+### Google beállítása
+
+1. [Google Cloud Console](https://console.cloud.google.com/)-ban hozz létre egy projektet, és engedélyezd a **Places API (New)** szolgáltatást (számlázási fiók kell, de ez a forgalom az ingyenes kereten belül marad).
+2. Hozz létre egy API-kulcsot, és korlátozd csak a **Places API (New)**-ra. Érdemes napi kvótát és költségriasztást is beállítani.
+3. `cd cloudflare-worker` után: `npx wrangler secret put GOOGLE_PLACES_API_KEY`
+4. (Opcionális) Ha a Worker név alapján nem a jó helyet találja, add meg a Place ID-t a `wrangler.toml`-ban (`GOOGLE_PLACE_ID`), [Place ID Finder](https://developers.google.com/maps/documentation/places/web-service/place-id).
+
+Korlát: a Google API egyszerre legfeljebb 5 véleményt ad vissza (a „legrelevánsabbakat”). Az átlag és a darabszám mindig pontos.
+
+### Telepítés és ellenőrzés
+
+```bash
+cd cloudflare-worker
+npx wrangler deploy
+```
+
+A `https://api.napsugarkonyveles.hu/reviews` címet böngészőben megnyitva `{"success":true,"sources":{...},"reviews":[...]}` JSON-t kell kapni. Ha a `google` hiányzik a `sources`-ból, a Cloudflare Worker naplójában (`npx wrangler tail`) látszik az oka.
