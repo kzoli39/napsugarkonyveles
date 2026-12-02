@@ -5,7 +5,13 @@ compatibility_date = "2026-07-04"
 [vars]
 FROM_EMAIL = "Napsugar Kapcsolat <kapcsolat@mg.napsugarkonyveles.hu>"
 TO_EMAIL = "info@napsugarkonyveles.hu"
+# Optional: Google Place ID of the business. If empty, the worker looks it up by name.
+# GOOGLE_PLACE_ID = ""
 
 [[routes]]
 pattern = "api.napsugarkonyveles.hu/contact"
+zone_name = "napsugarkonyveles.hu"
+
+[[routes]]
+pattern = "api.napsugarkonyveles.hu/reviews"
 zone_name = "napsugarkonyveles.hu"
