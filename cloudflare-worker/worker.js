@@ -176,7 +176,12 @@ function validatePayload(input) {
 const REVIEWS_CACHE_SECONDS = 6 * 60 * 60;
 const REVIEWS_PARTIAL_CACHE_SECONDS = 15 * 60;
 const REVIEWS_MIN_RATING = 4;
-const REVIEWS_PLACE_QUERY = 'Napsugár Könyvelőiroda';
+const REVIEWS_PLACE_QUERIES = [
+  'Napsugár Könyvelőiroda Ráckeve',
+  'Napsugár Könyvelőiroda, 2300 Ráckeve, Berkenye utca 41.',
+  'Napsugár könyvelő Ráckeve',
+  'Napsugár Könyvelőiroda'
+];
 
 function normalizeName(value) {
   return String(value || '')
@@ -252,28 +257,31 @@ async function resolvePlaceId(env) {
   }
 
   // Text Search with an ID-only field mask is a free SKU.
-  const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': env.GOOGLE_PLACES_API_KEY,
-      'X-Goog-FieldMask': 'places.id'
-    },
-    body: JSON.stringify({ textQuery: REVIEWS_PLACE_QUERY, languageCode: 'hu', regionCode: 'HU' })
-  });
+  for (const textQuery of REVIEWS_PLACE_QUERIES) {
+    const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': env.GOOGLE_PLACES_API_KEY,
+        'X-Goog-FieldMask': 'places.id'
+      },
+      body: JSON.stringify({ textQuery, languageCode: 'hu', regionCode: 'HU' })
+    });
 
-  if (!response.ok) {
-    throw new Error(`Places search failed (${response.status}): ${await response.text()}`);
+    if (!response.ok) {
+      throw new Error(`Places search failed (${response.status}): ${await response.text()}`);
+    }
+
+    const data = await response.json();
+    const placeId = data.places && data.places[0] && data.places[0].id;
+
+    if (placeId) {
+      console.log('Resolved Google place', { textQuery, placeId });
+      return placeId;
+    }
   }
 
-  const data = await response.json();
-  const placeId = data.places && data.places[0] && data.places[0].id;
-
-  if (!placeId) {
-    throw new Error('Place not found');
-  }
-
-  return placeId;
+  throw new Error(`Place not found (queries: ${REVIEWS_PLACE_QUERIES.join(' | ')})`);
 }
 
 async function fetchGoogleReviews(env) {
